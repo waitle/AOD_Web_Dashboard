@@ -1,0 +1,30 @@
+{
+    "compilerOptions": {
+      // ... 다른 옵션들 ...
+  
+      "target": "es5",
+      "lib": [
+        "dom",
+        "dom.iterable",
+        "esnext"
+      ],
+      "allowJs": true,
+      "skipLibCheck": true,
+      "esModuleInterop": true, // <--- 이 부분을 true로 설정하거나 추가하세요.
+      "allowSyntheticDefaultImports": true, // esModuleInterop이 true이면 보통 같이 true가 됩니다.
+      "strict": true,
+      "forceConsistentCasingInFileNames": true,
+      "noFallthroughCasesInSwitch": true,
+      "module": "CommonJS",
+      "moduleResolution": "node",
+      "resolveJsonModule": true,
+      "isolatedModules": true,
+      "noEmit": true,
+      "jsx": "react-jsx" // 또는 "react"
+  
+      // ... 다른 옵션들 ...
+    },
+    "include": [
+      "src"
+    ]
+  }

@@ -1,0 +1,70 @@
+.App {
+    text-align: center;
+  }
+  
+  .App-logo {
+    height: 40vmin;
+    pointer-events: none;
+  }
+  
+  @media (prefers-reduced-motion: no-preference) {
+    .App-logo {
+      animation: App-logo-spin infinite 20s linear;
+    }
+  }
+  
+  .App-header {
+    background-color: #282c34;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: calc(10px + 2vmin);
+    color: white;
+  }
+  
+  .App-link {
+    color: #61dafb;
+  }
+  
+  @keyframes App-logo-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  
+  /* --- 여기부터는 Sync YouTube Player 프로젝트를 위한 추가/수정 제안 --- */
+  /* 기존 App-header 스타일 대신 사용하거나 수정할 수 있습니다. */
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
+      'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
+      sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: #f4f7f6; /* 전체 페이지 배경색 (선택적) */
+  }
+  
+  .App {
+    /* text-align: center; */ /* 중앙 정렬이 필요 없다면 제거 */
+    padding: 20px; /* 앱 전체에 약간의 여백 추가 */
+  }
+  
+  h1 {
+    color: #333;
+    text-align: center; /* 제목은 중앙 정렬 유지 */
+  }
+  
+  /* VideoPlayer와 UrlInput 컴포넌트를 감싸는 컨테이너 스타일 (선택적) */
+  .player-container {
+    max-width: 800px; /* 플레이어 최대 너비 설정 */
+    margin: 20px auto; /* 위아래 여백 및 중앙 정렬 */
+    background-color: #fff; /* 배경색 */
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1); /* 약간의 그림자 효과 */
+  }
