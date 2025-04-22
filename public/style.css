@@ -1,0 +1,14 @@
+body {
+    font-family: sans-serif;
+}
+
+#weather-icon {
+    width: 50px;
+    height: 50px;
+}
+
+/* Add more styles as needed.  Bootstrap will handle most of the styling. */
+/* You might want to add some padding/margins around the chart canvas */
+#stockChart {
+    margin-top: 15px;
+}
