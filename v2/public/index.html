@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark"> <!-- 기본적으로 다크 모드로 시작 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SyncTube Dashboard</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>tailwind.config = { darkMode: 'class' };</script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- 배경(wallpaper)용 three.js: 서버가 node_modules에서 직접 서비스 -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "/vendor/three/build/three.webgpu.js",
+                "three/webgpu": "/vendor/three/build/three.webgpu.js",
+                "three/tsl": "/vendor/three/build/three.tsl.js",
+                "three/addons/": "/vendor/three/addons/"
+            }
+        }
+    </script>
+    <style>
+        html { background: #03050a; }
+        body {
+            font-family: 'Inter', sans-serif;
+            color: #1f2937;
+        }
+        html.dark body { color: #e5e7eb; }
+
+        /* 전체 화면 배경 캔버스 */
+        #wallpaper {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            display: block;
+        }
+
+        /* 배경이 비치는 유리 패널 */
+        .glass {
+            background: rgba(255, 255, 255, 0.64);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            border-radius: 16px;
+            -webkit-backdrop-filter: blur(22px) saturate(140%);
+            backdrop-filter: blur(22px) saturate(140%);
+            box-shadow: 0 10px 36px rgba(0, 0, 0, 0.28);
+        }
+        html.dark .glass {
+            background: rgba(8, 12, 20, 0.42);
+            border-color: rgba(255, 255, 255, 0.09);
+        }
+        /* 다른 카드 위에 겹쳐 뜨는 패널은 아래 글자가 비치지 않게 더 불투명하게 */
+        #wallpaper-panel { background: rgba(255, 255, 255, 0.92); }
+        html.dark #wallpaper-panel { background: rgba(8, 12, 20, 0.86); }
+        .label {
+            font-size: 0.7rem;
+            font-weight: 600;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            opacity: 0.6;
+        }
+        .icon-btn {
+            padding: 0.5rem;
+            border-radius: 9999px;
+            transition: background-color 0.2s;
+        }
+        .icon-btn:hover { background: rgba(255, 255, 255, 0.82); }
+        html.dark .icon-btn:hover { background: rgba(255, 255, 255, 0.14); }
+        .chip {
+            padding: 0.3rem 0.8rem;
+            border-radius: 9999px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            transition: background-color 0.2s, color 0.2s;
+        }
+        .chip:hover { background: rgba(127, 127, 127, 0.22); }
+        .chip[aria-pressed="true"] { background: #e5e7eb; color: #0b1220; }
+        html:not(.dark) .chip[aria-pressed="true"] { background: #111827; color: #f9fafb; }
+        /* 배경 조절 값 한 줄: 이름, 슬라이더, 현재 값 */
+        .param {
+            display: grid;
+            grid-template-columns: 6rem 10rem 2.25rem;
+            align-items: center;
+            gap: 0.6rem;
+            padding: 0.15rem 0.3rem;
+            font-size: 0.82rem;
+        }
+        .param input { width: 100%; min-width: 0; accent-color: #e5e7eb; }
+        html:not(.dark) .param input { accent-color: #111827; }
+        .param output { text-align: right; font-variant-numeric: tabular-nums; opacity: 0.6; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.25); border-radius: 9999px; }
+    </style>
+</head>
+<body class="min-h-screen">
+
+    <canvas id="wallpaper"></canvas>
+
+    <div id="app-container" class="w-full max-w-7xl mx-auto p-4 lg:p-6">
+
+        <!-- 헤더: 제목 및 컨트롤 버튼 -->
+        <header class="flex justify-between items-center mb-4">
+            <h1 class="text-2xl md:text-3xl font-semibold tracking-tight text-white/90">SyncTube Dashboard</h1>
+            <div class="relative flex items-center space-x-2">
+                <button id="wallpaper-btn" class="icon-btn glass hidden" aria-label="Wallpaper" aria-controls="wallpaper-panel" aria-expanded="false">
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                    </svg>
+                </button>
+                <button id="theme-toggle-btn" class="icon-btn glass" aria-label="Toggle theme">
+                    <!-- Sun Icon -->
+                    <svg id="theme-icon-light" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M12 6a6 6 0 100 12 6 6 0 000-12z" />
+                    </svg>
+                    <!-- Moon Icon -->
+                    <svg id="theme-icon-dark" class="h-6 w-6 hidden" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                    </svg>
+                </button>
+                <button id="fullscreen-btn" class="icon-btn glass" aria-label="Toggle fullscreen">
+                     <!-- Fullscreen Icon -->
+                    <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 1v4m0 0h-4m4 0l-5-5" />
+                    </svg>
+                </button>
+
+                <!-- 배경 선택 패널 -->
+                <div id="wallpaper-panel" class="glass hidden absolute right-0 top-full mt-2 z-20 p-3 space-y-2 whitespace-nowrap">
+                    <div id="wallpaper-scenes" class="flex gap-1" role="group" aria-label="Scene"></div>
+                    <div id="wallpaper-fps" class="flex gap-1" role="group" aria-label="Frame rate"></div>
+                    <div id="wallpaper-params" class="hidden pt-1" role="group" aria-label="Scene settings"></div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 메인 콘텐츠 그리드 -->
+        <main class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+            <!-- 왼쪽 섹션: 유튜브 플레이어 및 호스트 컨트롤 -->
+            <section class="lg:col-span-2">
+                <!-- 유튜브 플레이어 컨테이너 -->
+                <div class="aspect-video w-full bg-black/70 rounded-2xl shadow-lg overflow-hidden">
+                    <div id="player"></div>
+                </div>
+
+                <!-- 호스트 전용 컨트롤 패널 (호스트에게만 보임) -->
+                <div id="host-controls" class="glass hidden mt-4 p-4">
+                    <h3 class="label mb-2">Host Controls</h3>
+                    <div class="flex flex-col sm:flex-row gap-2">
+                        <input type="text" id="video-url-input" placeholder="Enter YouTube Video URL or ID" class="flex-grow p-2 rounded-md bg-white/60 dark:bg-white/10 border border-black/10 dark:border-white/10 placeholder-gray-500 dark:placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <button id="change-video-btn" class="px-4 py-2 bg-blue-500 text-white font-semibold rounded-md hover:bg-blue-600 transition-colors">Load Video</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- 오른쪽 섹션: 대시보드 정보 -->
+            <aside class="space-y-4">
+                <!-- 현재 시각 -->
+                <div class="glass p-5">
+                    <h2 class="label mb-2">Current Time</h2>
+                    <p id="clock" class="text-5xl font-semibold tabular-nums tracking-tight">00:00:00</p>
+                </div>
+
+                <!-- 날씨 정보 -->
+                <div class="glass p-5">
+                    <h2 class="label mb-2">Weather</h2>
+                    <div id="weather-info">
+                        <p>Loading weather data...</p>
+                    </div>
+                </div>
+
+                <!-- 서버 상태 -->
+                <div class="glass p-5">
+                    <h2 class="label mb-2">Server Status</h2>
+                    <ul id="server-status-list" class="space-y-2">
+                        <li>Loading server status...</li>
+                    </ul>
+                </div>
+            </aside>
+
+        </main>
+    </div>
+
+    <!-- Socket.IO 클라이언트 라이브러리 -->
+    <script src="/socket.io/socket.io.js"></script>
+    <!-- 커스텀 스크립트 파일 -->
+    <script src="script.js"></script>
+    <!-- 동적 배경 -->
+    <script type="module" async src="wallpaper/main.js"></script>
+</body>
+</html>
